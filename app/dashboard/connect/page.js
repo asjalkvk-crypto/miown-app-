@@ -8,6 +8,13 @@ const APPS = {
   Instagram: { open: () => `https://www.instagram.com/direct/inbox/` },
 };
 
+const SHORTCUTS = [
+  { label: "WhatsApp", icon: "🟢", href: "https://wa.me/" },
+  { label: "Instagram", icon: "📷", href: "https://www.instagram.com/" },
+  { label: "YouTube", icon: "▶️", href: "https://www.youtube.com/" },
+  { label: "Google", icon: "🔎", href: "https://www.google.com/" },
+];
+
 export default function ConnectPage() {
   const supabase = createClient();
   const [userId, setUserId] = useState(null);
@@ -50,6 +57,15 @@ export default function ConnectPage() {
       <p className="muted small" style={{ marginTop: 4 }}>
         Save quick replies for the apps you use most. Tapping one copies the text and opens the app — Instagram doesn't let us pre-fill a message, so it's copied to your clipboard ready to paste.
       </p>
+
+      <div className="shortcut-row">
+        {SHORTCUTS.map((s) => (
+          <a key={s.label} className="shortcut" href={s.href} target="_blank" rel="noreferrer">
+            <span className="shortcut-ic">{s.icon}</span>
+            <span className="shortcut-lb">{s.label}</span>
+          </a>
+        ))}
+      </div>
 
       <div className="panel" style={{ margin: "16px 0" }}>
         <form onSubmit={addReply} className="row" style={{ flexDirection: "column", alignItems: "stretch" }}>

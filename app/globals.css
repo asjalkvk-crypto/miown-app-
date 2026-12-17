@@ -102,3 +102,9 @@ table.admin th,table.admin td{text-align:left;padding:9px 8px;border-bottom:1px 
 .switch i::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:var(--surface)}
 .switch.on i{background:var(--accent)}
 .switch.on i::after{transform:translateX(17px)}
+
+/* Connect — app shortcuts */
+.shortcut-row{display:flex;gap:12px;margin:14px 0 18px;overflow-x:auto}
+.shortcut{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;width:72px;text-decoration:none;color:inherit}
+.shortcut-ic{width:52px;height:52px;border-radius:50%;background:var(--surface);box-shadow:var(--shadow-1);display:grid;place-items:center;font-size:1.4rem}
+.shortcut-lb{font-size:.72rem;color:var(--muted);font-weight:600;text-align:center}
