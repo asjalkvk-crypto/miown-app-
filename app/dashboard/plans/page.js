@@ -34,7 +34,10 @@ export default function PlansPage() {
     e.preventDefault();
     const title = e.target.title.value.trim();
     if (!title) return;
-    await supabase.from("goals").insert({ user_id: userId, title, action: e.target.action.value || "Daily", span: e.target.span.value });
+    await supabase.from("goals").insert({
+      user_id: userId, title, action: e.target.action.value || "Daily", span: e.target.span.value,
+      remind_time: e.target.remind_time.value || null,
+    });
     e.target.reset();
     loadAll();
   }
@@ -59,6 +62,7 @@ export default function PlansPage() {
               <select name="span" defaultValue="30day"><option value="30day">30 days</option><option value="1year">1 year</option></select>
             </label>
           </div>
+          <label className="fld"><span>Remind me every day at (optional)</span><input type="time" name="remind_time" /></label>
           <button className="btn small" type="submit">Add plan</button>
         </form>
       </div>
@@ -66,7 +70,7 @@ export default function PlansPage() {
         {goals.map(g => (
           <div key={g.id} className="item">
             <button className={`tick ${todaySet.has(g.id) ? "on" : ""}`} onClick={() => toggleTick(g.id)} aria-label="Toggle done today">{todaySet.has(g.id) ? "✓" : ""}</button>
-            <div className="item-main"><b>{g.title}</b><span className="meta">{g.action} · {ticks[g.id] || 0} days logged</span></div>
+            <div className="item-main"><b>{g.title}</b><span className="meta">{g.action} · {ticks[g.id] || 0} days logged{g.remind_time ? ` · 🔔 ${g.remind_time} daily` : ""}</span></div>
             <div className="item-acts"><button className="icon-btn" onClick={() => archiveGoal(g.id)}>Archive</button></div>
           </div>
         ))}

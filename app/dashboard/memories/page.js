@@ -46,7 +46,7 @@ export default function MemoriesPage() {
     const title = e.target.title.value.trim();
     const event_date = e.target.event_date.value;
     if (!title || !event_date) return;
-    await supabase.from("events").insert({ user_id: userId, title, event_date, event_time: e.target.event_time.value || null, location: e.target.location.value || null });
+    await supabase.from("events").insert({ user_id: userId, title, event_date, event_time: e.target.event_time.value || null, location: e.target.location.value || null, remind: !!e.target.remind.checked });
     e.target.reset();
     loadAll();
   }
@@ -106,12 +106,16 @@ export default function MemoriesPage() {
               <label className="fld" style={{ flex: 1 }}><span>Time</span><input type="time" name="event_time" /></label>
             </div>
             <label className="fld"><span>Location</span><input name="location" /></label>
+            <label className="row" style={{ alignItems: "center", gap: 8 }}>
+              <input type="checkbox" name="remind" style={{ width: "auto" }} />
+              <span className="small">Notify me 1 hour before (needs a time set above)</span>
+            </label>
             <button className="btn small" type="submit">Add event</button>
           </form>
           <div className="list">
             {events.map(ev => (
               <div key={ev.id} className="item">
-                <div className="item-main"><b>{ev.title}</b><span className="meta">{ev.event_date}{ev.event_time ? " · " + ev.event_time : ""}{ev.location ? " · " + ev.location : ""}</span></div>
+                <div className="item-main"><b>{ev.title}</b><span className="meta">{ev.event_date}{ev.event_time ? " · " + ev.event_time : ""}{ev.location ? " · " + ev.location : ""}{ev.remind ? " · 🔔 reminder set" : ""}</span></div>
                 <div className="item-acts"><button className="icon-btn" onClick={() => delEvent(ev.id)}>Delete</button></div>
               </div>
             ))}

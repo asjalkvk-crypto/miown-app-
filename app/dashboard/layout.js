@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient, getUserAndRole } from "@/lib/supabase/server";
-import NavClient from "./nav-client";
+import ClientShell from "./client-shell";
 
 export default async function DashboardLayout({ children }) {
   const { user, isFounder } = await getUserAndRole();
@@ -44,8 +44,7 @@ export default async function DashboardLayout({ children }) {
           <p style={{ marginTop: 4 }}>{a.body}</p>
         </div>
       ))}
-      {children}
-      <NavClient isFounder={isFounder} />
+      <ClientShell isFounder={isFounder}>{children}</ClientShell>
     </div>
   );
 }
