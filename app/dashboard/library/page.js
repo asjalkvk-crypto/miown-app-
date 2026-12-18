@@ -12,6 +12,7 @@ export default function LibraryPage() {
   const [books, setBooks] = useState([]);
   const [links, setLinks] = useState([]);
   const [notes, setNotes] = useState([]);
+  const [progress, setProgress] = useState({}); // book_id -> row
   const [linkCat, setLinkCat] = useState("All");
   const [loading, setLoading] = useState(true);
   const [noteOpenFor, setNoteOpenFor] = useState(null);
@@ -20,6 +21,12 @@ export default function LibraryPage() {
   async function loadNotes() {
     const { data } = await supabase.from("library_notes").select("*").order("created_at", { ascending: false });
     setNotes(data || []);
+  }
+  async function loadProgress() {
+    const { data } = await supabase.from("library_progress").select("*");
+    const map = {};
+    (data || []).forEach(r => { map[r.book_id] = r; });
+    setProgress(map);
   }
 
   useEffect(() => {
@@ -30,10 +37,50 @@ export default function LibraryPage() {
       ]);
       setBooks(b.data || []);
       setLinks(l.data || []);
-      await loadNotes();
+      await Promise.all([loadNotes(), loadProgress()]);
       setLoading(false);
     })();
   }, []);
+
+  async function markOpened(book) {
+    const { data: { user } } = await supabase.auth.getUser();
+    const existing = progress[book.id];
+    await supabase.from("library_progress").upsert({
+      user_id: user.id, book_id: book.id,
+      status: existing?.status || "reading",
+      favorite: existing?.favorite || false,
+      last_opened_at: new Date().toISOString(),
+    }, { onConflict: "user_id,book_id" });
+    loadProgress();
+  }
+  async function toggleFavorite(book) {
+    const { data: { user } } = await supabase.auth.getUser();
+    const existing = progress[book.id];
+    await supabase.from("library_progress").upsert({
+      user_id: user.id, book_id: book.id,
+      status: existing?.status || "unread",
+      favorite: !existing?.favorite,
+      last_opened_at: existing?.last_opened_at || null,
+    }, { onConflict: "user_id,book_id" });
+    loadProgress();
+  }
+  async function setStatus(book, status) {
+    const { data: { user } } = await supabase.auth.getUser();
+    const existing = progress[book.id];
+    await supabase.from("library_progress").upsert({
+      user_id: user.id, book_id: book.id,
+      status, favorite: existing?.favorite || false,
+      last_opened_at: existing?.last_opened_at || new Date().toISOString(),
+    }, { onConflict: "user_id,book_id" });
+    loadProgress();
+  }
+
+  const statusPct = s => s === "finished" ? 100 : s === "reading" ? 50 : 0;
+  const favorites = books.filter(b => progress[b.id]?.favorite);
+  const recent = [...books]
+    .filter(b => progress[b.id]?.last_opened_at)
+    .sort((a, b) => new Date(progress[b.id]?.last_opened_at || 0) - new Date(progress[a.id]?.last_opened_at || 0))
+    .slice(0, 6);
 
   async function saveNote(book) {
     const text = noteText.trim();
@@ -65,38 +112,50 @@ export default function LibraryPage() {
       </div>
 
       {tab === "books" && (
-        <div className="lib-grid">
-          {books.map(b => (
-            <div key={b.id} className="lib-card book" style={{ flexDirection: "column" }}>
-              <div style={{ display: "flex" }}>
-                <div className="lib-card-spine" />
-                <div className="lib-card-body">
-                  <b>{b.title}</b>
-                  <span className="meta">{b.author}</span>
-                  <span className="eyebrow" style={{ marginTop: 6 }}>{b.category}</span>
-                </div>
+        <div>
+          {!!recent.length && (
+            <>
+              <h2 style={{ fontSize: "1rem", marginBottom: 4 }}>Recently opened</h2>
+              <div className="book-grid" style={{ marginBottom: 20 }}>
+                {recent.map(b => <BookCover key={b.id} b={b} p={progress[b.id]} onOpen={markOpened} onFav={toggleFavorite} onStatus={setStatus} onNote={() => { setNoteOpenFor(b.id); setNoteText(""); }} />)}
               </div>
-              <div className="row" style={{ marginTop: 8, padding: "0 10px 10px" }}>
-                <a className="btn small ghost" href={b.source_url} target="_blank" rel="noreferrer">Read free ↗</a>
-                <button className="btn small ghost" onClick={() => { setNoteOpenFor(noteOpenFor === b.id ? null : b.id); setNoteText(""); }}>
-                  + Note
-                </button>
+            </>
+          )}
+          {!!favorites.length && (
+            <>
+              <h2 style={{ fontSize: "1rem", marginBottom: 4 }}>Favorites</h2>
+              <div className="book-grid" style={{ marginBottom: 20 }}>
+                {favorites.map(b => <BookCover key={b.id} b={b} p={progress[b.id]} onOpen={markOpened} onFav={toggleFavorite} onStatus={setStatus} onNote={() => { setNoteOpenFor(b.id); setNoteText(""); }} />)}
               </div>
-              {noteOpenFor === b.id && (
-                <div style={{ padding: "0 10px 10px" }}>
-                  <textarea
-                    value={noteText}
-                    onChange={e => setNoteText(e.target.value)}
-                    placeholder="Paste or type the line you want to remember…"
-                    rows={3}
-                    style={{ width: "100%", marginBottom: 6 }}
-                  />
-                  <button className="btn small" onClick={() => saveNote(b)}>Save to My notes</button>
-                </div>
-              )}
+            </>
+          )}
+          <h2 style={{ fontSize: "1rem", marginBottom: 4 }}>All books</h2>
+          <div className="book-grid">
+            {books.map(b => <BookCover key={b.id} b={b} p={progress[b.id]} onOpen={markOpened} onFav={toggleFavorite} onStatus={setStatus} onNote={() => { setNoteOpenFor(b.id); setNoteText(""); }} />)}
+          </div>
+          {!books.length && (
+            <div className="empty">
+              <b>No books yet</b>
+              <span className="muted">The founder can add some from the Founder dashboard.</span>
+            </div>
+          )}
+
+          {books.map(b => noteOpenFor === b.id && (
+            <div key={`note-${b.id}`} className="panel" style={{ marginTop: 14 }}>
+              <b>Add a note for "{b.title}"</b>
+              <textarea
+                value={noteText}
+                onChange={e => setNoteText(e.target.value)}
+                placeholder="Paste or type the line you want to remember…"
+                rows={3}
+                style={{ width: "100%", margin: "8px 0" }}
+              />
+              <div className="row">
+                <button className="btn small" onClick={() => saveNote(b)}>Save to My notes</button>
+                <button className="btn small ghost" onClick={() => setNoteOpenFor(null)}>Cancel</button>
+              </div>
             </div>
           ))}
-          {!books.length && <p className="muted small">No books added yet — the founder can add some from the Founder dashboard.</p>}
         </div>
       )}
 
@@ -164,6 +223,38 @@ export default function LibraryPage() {
           {!notes.length && <p className="muted small">No notes yet — open a book above and tap "+ Note" to save a line.</p>}
         </div>
       )}
+    </div>
+  );
+}
+
+function BookCover({ b, p, onOpen, onFav, onStatus, onNote }) {
+  const status = p?.status || "unread";
+  const pct = status === "finished" ? 100 : status === "reading" ? 50 : 0;
+  return (
+    <div>
+      <a
+        href={b.source_url} target="_blank" rel="noreferrer"
+        className="book-cover" onClick={() => onOpen(b)}
+        style={{ textDecoration: "none" }}
+      >
+        <button
+          className="book-fav" title={p?.favorite ? "Remove favorite" : "Add to favorites"}
+          onClick={e => { e.preventDefault(); e.stopPropagation(); onFav(b); }}
+        >
+          {p?.favorite ? "★" : "☆"}
+        </button>
+        <b>{b.title}</b>
+      </a>
+      <div className="book-progress"><i style={{ width: `${pct}%` }} /></div>
+      <div className="book-meta">{b.author}</div>
+      <div className="row" style={{ marginTop: 6, gap: 6 }}>
+        <select className="fld-select" value={status} onChange={e => onStatus(b, e.target.value)} style={{ fontSize: ".7rem", padding: "4px 6px" }}>
+          <option value="unread">Not started</option>
+          <option value="reading">Reading</option>
+          <option value="finished">Finished</option>
+        </select>
+        <button className="icon-btn" style={{ fontSize: ".7rem" }} onClick={() => onNote()}>+ Note</button>
+      </div>
     </div>
   );
 }
