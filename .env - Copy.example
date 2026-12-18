@@ -1,0 +1,14 @@
+# Copy this file to .env.local and fill in real values from your Supabase project
+# (Project Settings -> API in the Supabase dashboard). Never commit .env.local.
+
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
+
+# SERVER-ONLY secret. Set this in your hosting platform's environment variable
+# settings (e.g. Vercel Project Settings -> Environment Variables), never in
+# code, never committed to git. It is read in exactly one place in this whole
+# project — app/api/account/delete/route.js — to let a signed-in user delete
+# their OWN account (Supabase requires this key for that one operation).
+# Becoming a founder/admin does NOT use this key at all; that's a manual
+# step in the Supabase dashboard — see DEPLOY.md.
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key

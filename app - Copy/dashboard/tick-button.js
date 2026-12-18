@@ -1,0 +1,31 @@
+"use client";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+
+function today() { return new Date().toISOString().slice(0, 10); }
+
+export default function TickButton({ goalId, on }) {
+  const supabase = createClient();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [, startTransition] = useTransition();
+
+  async function toggle() {
+    setBusy(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (on) {
+      await supabase.from("goal_ticks").delete().eq("goal_id", goalId).eq("tick_date", today());
+    } else {
+      await supabase.from("goal_ticks").insert({ goal_id: goalId, user_id: user.id, tick_date: today() });
+    }
+    setBusy(false);
+    startTransition(() => router.refresh());
+  }
+
+  return (
+    <button className={`tick ${on ? "on" : ""}`} onClick={toggle} disabled={busy} aria-pressed={on} aria-label="Toggle done today">
+      {on ? "✓" : ""}
+    </button>
+  );
+}
