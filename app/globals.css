@@ -193,3 +193,59 @@ table.admin th,table.admin td{text-align:left;padding:9px 8px;border-bottom:1px 
 .wrap-card h2{font-family:var(--display);font-size:1.6rem;margin:6px 0}
 .wrap-stat{font-size:2rem;font-family:var(--display);font-weight:700}
 .wrap-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:18px}
+
+/* ---- Colorful floating/hanging folders (Home tiles + Plans) ---- */
+@keyframes sway{0%,100%{transform:rotate(var(--tilt,-1.5deg)) translateY(0)}50%{transform:rotate(var(--tilt,-1.5deg)) translateY(-3px)}}
+
+.folder-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:30px 16px;margin-top:28px}
+@media (min-width:560px){.folder-grid{grid-template-columns:repeat(3,1fr)}}
+
+.folder{
+  position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;
+  min-height:104px;padding:18px 14px 14px;border-radius:4px 20px 20px 20px;
+  text-decoration:none;cursor:pointer;border:none;text-align:left;width:100%;
+  box-shadow:0 10px 22px -10px rgba(36,31,23,.38),0 2px 5px rgba(36,31,23,.14);
+  transform:rotate(var(--tilt,-1.5deg));
+  transition:transform .25s ease,box-shadow .25s ease;
+  animation:sway 5s ease-in-out infinite;
+  animation-delay:var(--sway-delay,0s);
+}
+.folder:hover,.folder:active{transform:rotate(0deg) translateY(-4px) scale(1.02);box-shadow:0 16px 30px -10px rgba(36,31,23,.42);animation-play-state:paused}
+.folder::before{
+  content:"";position:absolute;top:-12px;left:10%;width:48%;height:16px;
+  background:var(--folder-bg);border-radius:8px 10px 0 0;
+}
+.folder b{font-family:var(--display);font-size:.96rem;line-height:1.25}
+.folder span{font-size:.7rem;opacity:.82;font-weight:700}
+.folder-ic{position:absolute;top:10px;right:12px;font-size:1.25rem;opacity:.92}
+
+.folder-y{--folder-bg:#F6D33C;background:var(--folder-bg);color:#4A3B05}
+.folder-g{--folder-bg:#8FC27D;background:var(--folder-bg);color:#1C3314}
+.folder-b{--folder-bg:#7FB8D9;background:var(--folder-bg);color:#123244}
+.folder-p{--folder-bg:#EBA6C4;background:var(--folder-bg);color:#5B1C36}
+.folder-o{--folder-bg:#F2A35C;background:var(--folder-bg);color:#5A2E05}
+.folder-t{--folder-bg:#6FC9B8;background:var(--folder-bg);color:#0E3A32}
+.folder-pu{--folder-bg:#B49CE0;background:var(--folder-bg);color:#331F5C}
+.folder-r{--folder-bg:#E58A80;background:var(--folder-bg);color:#5C1710}
+
+/* Plan calendar (inside an opened plan folder) */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin:14px 0 10px}
+.cal-head b{font-family:var(--display);font-size:1.05rem}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-day{
+  aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);
+  display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:600;color:var(--muted);
+  transition:transform .12s ease,background .15s ease;
+}
+.cal-day:active{transform:scale(.92)}
+.cal-day.on{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink);border-color:transparent}
+.cal-day.today{box-shadow:0 0 0 2px var(--pop) inset}
+
+.month-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (min-width:480px){.month-grid{grid-template-columns:repeat(4,1fr)}}
+.month-tile{
+  border-radius:var(--r-sm);padding:14px 10px;background:var(--surface-2);text-align:center;
+  display:flex;flex-direction:column;gap:6px;align-items:center;border:none;cursor:pointer;
+}
+.month-tile b{font-size:.84rem}
+.month-ring{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:.68rem;font-weight:700;color:var(--accent-ink)}

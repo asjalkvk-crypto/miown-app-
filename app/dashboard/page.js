@@ -116,15 +116,31 @@ export default async function HomePage() {
         )}
       </div>
 
-      <div className="spaces">
-        <Link className="space" href="/dashboard/memories"><b>Memories</b><span>Notes, events & photos</span></Link>
-        <Link className="space" href="/dashboard/plans"><b>Plans</b><span>{goals?.length || 0} active</span></Link>
-        <Link className="space" href="/dashboard/money"><b>Money</b><span>Budget & spending</span></Link>
-        <Link className="space" href="/dashboard/growth"><b>Growth</b><span>Your patterns</span></Link>
-        <Link className="space" href="/dashboard/library"><b>Library</b><span>Books & cafe music</span></Link>
-        <Link className="space" href="/dashboard/connect"><b>Connect</b><span>Quick replies</span></Link>
-        <Link className="space" href="/dashboard/games"><b>Games</b><span>5 quick, colorful games</span></Link>
-        <Link className="space" href="/dashboard/wrap"><b>Monthly Wrap</b><span>Your month, recapped</span></Link>
+      <div className="folder-grid">
+        <Link className="folder folder-y" href="/dashboard/memories" style={{ "--tilt": "-2deg", "--sway-delay": "0s" }}>
+          <span className="folder-ic">🗂️</span><b>Memories</b><span>Notes, events & photos</span>
+        </Link>
+        <Link className="folder folder-g" href="/dashboard/plans" style={{ "--tilt": "1.5deg", "--sway-delay": ".3s" }}>
+          <span className="folder-ic">📅</span><b>Plans</b><span>{goals?.length || 0} active</span>
+        </Link>
+        <Link className="folder folder-b" href="/dashboard/money" style={{ "--tilt": "-1deg", "--sway-delay": ".6s" }}>
+          <span className="folder-ic">💰</span><b>Money</b><span>Budget & spending</span>
+        </Link>
+        <Link className="folder folder-t" href="/dashboard/growth" style={{ "--tilt": "2deg", "--sway-delay": ".9s" }}>
+          <span className="folder-ic">🌱</span><b>Growth</b><span>Your patterns</span>
+        </Link>
+        <Link className="folder folder-o" href="/dashboard/library" style={{ "--tilt": "-1.5deg", "--sway-delay": "1.2s" }}>
+          <span className="folder-ic">📚</span><b>Library</b><span>Books & cafe music</span>
+        </Link>
+        <Link className="folder folder-p" href="/dashboard/connect" style={{ "--tilt": "1deg", "--sway-delay": "1.5s" }}>
+          <span className="folder-ic">💬</span><b>Connect</b><span>Quick replies</span>
+        </Link>
+        <Link className="folder folder-pu" href="/dashboard/games" style={{ "--tilt": "-2.5deg", "--sway-delay": "1.8s" }}>
+          <span className="folder-ic">🎮</span><b>Games</b><span>5 quick, colorful games</span>
+        </Link>
+        <Link className="folder folder-r" href="/dashboard/wrap" style={{ "--tilt": "1.5deg", "--sway-delay": "2.1s" }}>
+          <span className="folder-ic">🎁</span><b>Monthly Wrap</b><span>Your month, recapped</span>
+        </Link>
       </div>
     </div>
   );
