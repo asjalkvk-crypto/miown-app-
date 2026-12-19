@@ -78,6 +78,28 @@ export default function NotificationEngine() {
     return () => clearInterval(id);
   }, []);
 
+  // New chat messages: fire the same chime/banner (or native notification),
+  // relying on RLS so only messages in chats this user belongs to arrive here.
+  useEffect(() => {
+    let myId = null;
+    let channel;
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      myId = user?.id;
+      channel = supabase.channel("global-messages")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async (payload) => {
+          const m = payload.new;
+          if (!myId || m.sender_id === myId) return;
+          const { data: sender } = await supabase.from("profiles").select("name").eq("id", m.sender_id).maybeSingle();
+          const preview = m.kind === "image" ? "📷 Photo" : m.kind === "audio" ? "🎙️ Voice note" : m.body;
+          fire(sender?.name || "New message", preview);
+        })
+        .subscribe();
+    })();
+    return () => { if (channel) supabase.removeChannel(channel); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function enable() {
     if (typeof Notification === "undefined") return;
     Notification.requestPermission().then(setPermission);

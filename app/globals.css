@@ -249,3 +249,49 @@ table.admin th,table.admin td{text-align:left;padding:9px 8px;border-bottom:1px 
 }
 .month-tile b{font-size:.84rem}
 .month-ring{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:.68rem;font-weight:700;color:var(--accent-ink)}
+
+/* ---- Voice/video call overlay ---- */
+.call-overlay{
+  position:fixed;inset:0;z-index:80;background:#0D0B07;color:#fff6ee;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+}
+.call-video-remote{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;background:#000}
+.call-video-local{
+  position:absolute;bottom:110px;right:16px;width:110px;height:150px;object-fit:cover;
+  border-radius:14px;border:2px solid rgba(255,255,255,.3);box-shadow:0 6px 18px rgba(0,0,0,.4);
+}
+.call-ring{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.call-avatar{
+  width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  display:grid;place-items:center;font-size:2rem;
+}
+.call-actions{display:flex;gap:16px;margin-top:18px;z-index:2}
+.call-actions-bottom{position:absolute;bottom:34px;left:0;right:0;justify-content:center}
+.call-btn{
+  min-width:56px;min-height:56px;border-radius:50%;display:grid;place-items:center;font-size:1.3rem;
+  background:rgba(255,255,255,.15);color:#fff;border:none;
+}
+.call-accept{background:var(--good)}
+.call-end{background:var(--bad)}
+.call-error{position:absolute;top:24px;left:0;right:0;text-align:center;color:#ffb4a8;font-size:.82rem;z-index:2}
+
+/* ---- Chat conversation ---- */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - var(--navh,64px) - 110px)}
+.chat-header{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.chat-header-acts{margin-left:auto;display:flex;gap:6px}
+.chat-scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px}
+.bubble-row{display:flex}
+.bubble-row.me{justify-content:flex-end}
+.bubble{max-width:78%;padding:9px 12px;border-radius:16px;background:var(--surface-2);position:relative}
+.bubble-row.me .bubble{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink)}
+.bubble .sender{font-size:.68rem;font-weight:700;opacity:.75;display:block;margin-bottom:2px}
+.bubble .reply-preview{font-size:.72rem;opacity:.75;border-left:2px solid currentColor;padding-left:6px;margin-bottom:4px}
+.bubble img.chat-img{max-width:100%;border-radius:10px;display:block;margin-top:2px}
+.bubble .bubble-meta{display:flex;gap:4px;align-items:center;justify-content:flex-end;font-size:.62rem;opacity:.7;margin-top:3px}
+.bubble .tick-blue{color:#4FA8E8}
+.bubble.deleted{font-style:italic;opacity:.6}
+.bubble-acts{display:flex;gap:4px;margin:2px 6px;opacity:.6;font-size:.68rem}
+.typing-row{font-size:.72rem;color:var(--muted);padding:2px 8px;font-style:italic}
+.chat-input-row{display:flex;align-items:flex-end;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.chat-input-row textarea{flex:1;resize:none;max-height:100px}
+.reply-bar{display:flex;align-items:center;justify-content:space-between;background:var(--surface-2);border-radius:10px;padding:6px 10px;font-size:.78rem;margin-bottom:6px}
