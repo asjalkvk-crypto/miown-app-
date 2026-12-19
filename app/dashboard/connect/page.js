@@ -56,11 +56,13 @@ export default function ConnectPage() {
   const [groupName, setGroupName] = useState("");
 
   const [loading, setLoading] = useState(true);
+  const [dbReady, setDbReady] = useState(true);
 
   async function load() {
     const { data: { user } } = await supabase.auth.getUser();
     setUserId(user.id);
-    const { data: prof } = await supabase.from("profiles").select("phone_number").eq("id", user.id).maybeSingle();
+    const { data: prof, error: profErr } = await supabase.from("profiles").select("phone_number").eq("id", user.id).maybeSingle();
+    if (profErr) setDbReady(false);
     setMyPhone(prof?.phone_number || "");
     const { data: r } = await supabase.from("quick_replies").select("*").order("created_at", { ascending: false });
     setReplies(r || []);
@@ -68,7 +70,8 @@ export default function ConnectPage() {
     setLoading(false);
   }
   async function loadConnections() {
-    const { data } = await supabase.rpc("my_connections");
+    const { data, error } = await supabase.rpc("my_connections");
+    if (error) setDbReady(false);
     setConnections(data || []);
   }
   async function loadChats(uid) {
@@ -89,7 +92,8 @@ export default function ConnectPage() {
   async function savePhone(e) {
     e.preventDefault();
     const phone = e.target.phone.value.trim();
-    await supabase.from("profiles").update({ phone_number: phone }).eq("id", userId);
+    const { error } = await supabase.from("profiles").update({ phone_number: phone }).eq("id", userId);
+    if (error) { alert("Couldn't save your number: " + error.message + "\n\nMake sure migration_007_chat.sql has been run in Supabase SQL Editor."); return; }
     setMyPhone(phone);
   }
 
@@ -97,21 +101,25 @@ export default function ConnectPage() {
     const phone = searchPhone.trim();
     if (!phone) return;
     setSearching(true);
-    const { data } = await supabase.rpc("find_user_by_phone", { _phone: phone });
-    setSearchResult(data && data.length ? data[0] : null);
+    const { data, error } = await supabase.rpc("find_user_by_phone", { _phone: phone });
     setSearching(false);
+    if (error) { alert("Couldn't search: " + error.message + "\n\nMake sure migration_007_chat.sql has been run in Supabase SQL Editor."); return; }
+    setSearchResult(data && data.length ? data[0] : null);
   }
   async function sendRequest(otherId) {
-    await supabase.from("connections").insert({ requester_id: userId, addressee_id: otherId });
+    const { error } = await supabase.from("connections").insert({ requester_id: userId, addressee_id: otherId });
+    if (error) { alert("Couldn't send request: " + error.message); return; }
     setSearchResult(undefined); setSearchPhone("");
     loadConnections();
   }
   async function respond(connId, status) {
-    await supabase.from("connections").update({ status }).eq("id", connId);
+    const { error } = await supabase.from("connections").update({ status }).eq("id", connId);
+    if (error) { alert("Couldn't update that: " + error.message); return; }
     loadConnections();
   }
   async function removeConnection(connId) {
-    await supabase.from("connections").delete().eq("id", connId);
+    const { error } = await supabase.from("connections").delete().eq("id", connId);
+    if (error) { alert("Couldn't remove that: " + error.message); return; }
     loadConnections();
   }
 
@@ -168,6 +176,15 @@ export default function ConnectPage() {
   return (
     <div>
       <h1>Connect</h1>
+
+      {!dbReady && (
+        <div className="panel" style={{ margin: "14px 0", borderLeft: "4px solid var(--bad)" }}>
+          <b style={{ color: "var(--bad)" }}>Chat setup isn't finished yet</b>
+          <p className="muted small" style={{ marginTop: 6 }}>
+            People and Chats need one more SQL file run in Supabase: open the SQL Editor in your Supabase project and run <code>supabase/migration_007_chat.sql</code> from the app's zip, then reload this page.
+          </p>
+        </div>
+      )}
 
       <div className="row" style={{ margin: "16px 0", overflowX: "auto", flexWrap: "nowrap" }}>
         {["chats", "people", "shortcuts"].map(t => (

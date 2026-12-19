@@ -8,8 +8,9 @@ import { createClient } from "@/lib/supabase/server";
 // Step 2 uses the service-role key ONLY to delete that exact same user id —
 // never an id taken from the request body or query string, so this route
 // can't be used to delete someone else's account even if someone tried.
-// This is the one place in the whole project that touches the service
-// role key; it is never imported anywhere else.
+// The service-role key is touched in only two places in the whole project:
+// here, and in /api/push/notify (which sends push notifications and never
+// deletes or exposes anything). It is never imported anywhere else.
 export async function POST() {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
