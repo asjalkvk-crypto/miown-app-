@@ -45,7 +45,11 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <div className="auth-wrap">
+      <div className="brand-mark">
+        <span className="brand-m">M</span>
+      </div>
       <h1>Log in to MIOWN</h1>
+      <p className="muted small brand-tag">Your life, your way.</p>
       <Suspense fallback={null}>
         <LoginForm />
       </Suspense>

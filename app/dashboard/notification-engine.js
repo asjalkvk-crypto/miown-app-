@@ -45,7 +45,7 @@ export default function NotificationEngine() {
       .select("*")
       .eq("remind", true)
       .eq("notified", false)
-      .eq("event_date", now.toISOString().slice(0, 10));
+      .eq("event_date", todayStr());
     for (const ev of events || []) {
       if (!ev.event_time) continue;
       const evDateTime = new Date(`${ev.event_date}T${ev.event_time}`);

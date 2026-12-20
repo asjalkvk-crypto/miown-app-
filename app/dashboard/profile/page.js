@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { localDateStr } from "@/lib/local-date";
 
 export default function ProfilePage() {
   const supabase = createClient();
@@ -34,7 +35,7 @@ export default function ProfilePage() {
     let streak = 0;
     for (let i = 0; i < 90; i++) {
       const d = new Date(); d.setDate(d.getDate() - i);
-      const key = d.toISOString().slice(0, 10);
+      const key = localDateStr(d);
       if (days.has(key)) streak++;
       else if (i === 0) continue;
       else break;

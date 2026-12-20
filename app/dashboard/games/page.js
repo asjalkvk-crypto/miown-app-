@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const GAMES = [
-  { id: "memory", label: "Memory Match", icon: "🧠", color: "#e07a5f" },
-  { id: "tictactoe", label: "Tic-Tac-Toe", icon: "⭕", color: "#3d8361" },
-  { id: "quiz", label: "Quick Quiz", icon: "❓", color: "#4361ee" },
-  { id: "reflex", label: "Tap Dash", icon: "⚡", color: "#f3722c" },
-  { id: "scramble", label: "Word Scramble", icon: "🔤", color: "#9d4edd" },
+  { id: "memory", label: "Memory Match", icon: "🧠", color: "#355E2E" },
+  { id: "tictactoe", label: "Tic-Tac-Toe", icon: "⭕", color: "#6B8F43" },
+  { id: "quiz", label: "Quick Quiz", icon: "❓", color: "#B07A2C" },
+  { id: "reflex", label: "Tap Dash", icon: "⚡", color: "#E3AE12" },
+  { id: "scramble", label: "Word Scramble", icon: "🔤", color: "#8C826E" },
 ];
 
 export default function GamesPage() {
@@ -58,8 +58,8 @@ export default function GamesPage() {
       <p className="muted small" style={{ marginTop: 4 }}>Five quick, colorful games — a short break whenever you need one.</p>
       <div className="lib-grid" style={{ marginTop: 16 }}>
         {GAMES.map(g => (
-          <div key={g.id} className="tile" onClick={() => setActive(g.id)} style={{ cursor: "pointer", background: g.color + "22", borderColor: g.color + "55" }}>
-            <span className="ic" style={{ fontSize: 26 }}>{g.icon}</span>
+          <div key={g.id} className="game-card" onClick={() => setActive(g.id)} style={{ background: g.color + "1a", borderColor: g.color + "40" }}>
+            <span className="game-ic">{g.icon}</span>
             <b>{g.label}</b>
             <span className="meta">{bests[g.id] != null ? `Best: ${bests[g.id]}` : "Play now"}</span>
           </div>

@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { localDateStr } from "@/lib/local-date";
+
+const QUICK_CATEGORIES = ["Food", "Travel", "Bills", "Shopping", "Health", "Other"];
 
 function inr(n) { return "₹" + Math.round(+n || 0).toLocaleString("en-IN"); }
 function monthKey(d) { return String(d).slice(0, 7); }
@@ -11,7 +14,8 @@ export default function MoneyPage() {
   const [profile, setProfile] = useState(null);
   const [txns, setTxns] = useState([]);
   const [loading, setLoading] = useState(true);
-  const thisMonth = new Date().toISOString().slice(0, 7);
+  const [category, setCategory] = useState("");
+  const thisMonth = localDateStr().slice(0, 7);
 
   async function loadAll() {
     const { data: { user } } = await supabase.auth.getUser();
@@ -35,9 +39,10 @@ export default function MoneyPage() {
     if (!amount) return;
     await supabase.from("transactions").insert({
       user_id: userId, amount, kind: e.target.kind.value, category: e.target.category.value || "Other",
-      note: e.target.note.value || "", txn_date: e.target.txn_date.value || new Date().toISOString().slice(0, 10),
+      note: e.target.note.value || "", txn_date: e.target.txn_date.value || localDateStr(),
     });
     e.target.reset();
+    setCategory("");
     loadAll();
   }
   async function delTxn(id) { await supabase.from("transactions").delete().eq("id", id); loadAll(); }
@@ -71,8 +76,13 @@ export default function MoneyPage() {
             <label className="fld" style={{ flex: 1 }}><span>Type</span><select name="kind" defaultValue="expense"><option value="expense">Expense</option><option value="income">Income</option></select></label>
           </div>
           <div className="row">
-            <label className="fld" style={{ flex: 1 }}><span>Category</span><input name="category" placeholder="Food, Bills…" /></label>
-            <label className="fld" style={{ flex: 1 }}><span>Date</span><input name="txn_date" type="date" defaultValue={new Date().toISOString().slice(0, 10)} /></label>
+            <label className="fld" style={{ flex: 1 }}><span>Category</span><input name="category" value={category} onChange={e => setCategory(e.target.value)} placeholder="Food, Bills…" /></label>
+            <label className="fld" style={{ flex: 1 }}><span>Date</span><input name="txn_date" type="date" defaultValue={localDateStr()} /></label>
+          </div>
+          <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+            {QUICK_CATEGORIES.map(c => (
+              <button key={c} type="button" className={`chip ${category === c ? "on" : ""}`} onClick={() => setCategory(c)}>{c}</button>
+            ))}
           </div>
           <label className="fld"><span>Note</span><input name="note" /></label>
           <button className="btn small" type="submit">Add transaction</button>

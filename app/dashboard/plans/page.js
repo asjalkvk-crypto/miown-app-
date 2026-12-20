@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { localDateStr } from "@/lib/local-date";
 
-function todayStr() { return new Date().toISOString().slice(0, 10); }
+function todayStr() { return localDateStr(); }
 function pad(n) { return String(n).padStart(2, "0"); }
 function dateStr(y, m, d) { return `${y}-${pad(m + 1)}-${pad(d)}`; } // m is 0-based
 function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const FOLDER_COLORS = ["folder-y", "folder-g", "folder-b", "folder-p", "folder-o", "folder-t", "folder-pu", "folder-r"];
+const FOLDER_COLORS = ["folder-y", "folder-g", "folder-y2", "folder-g2", "folder-neutral"];
 const FOLDER_ICONS = ["📖", "💪", "🧘", "🎯", "✍️", "🏃", "🎨", "💤"];
 const TILTS = ["-2deg", "1.5deg", "-1deg", "2deg", "-1.5deg", "1deg", "-2.5deg", "1.5deg"];
 

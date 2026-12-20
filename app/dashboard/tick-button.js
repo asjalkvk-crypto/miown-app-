@@ -2,8 +2,9 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { localDateStr } from "@/lib/local-date";
 
-function today() { return new Date().toISOString().slice(0, 10); }
+function today() { return localDateStr(); }
 
 export default function TickButton({ goalId, on }) {
   const supabase = createClient();

@@ -44,6 +44,7 @@ export default function SignupPage() {
 
   return (
     <div className="auth-wrap">
+      <div className="brand-mark"><span className="brand-m">M</span></div>
       <h1>Create your MIOWN account</h1>
       <form className="panel" onSubmit={onSubmit}>
         <label className="fld"><span>Name</span>
