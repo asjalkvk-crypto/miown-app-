@@ -24,6 +24,13 @@ const ICONS = {
   ),
 };
 
+function displayPhone(p) {
+  if (!p) return "";
+  const trimmed = p.trim();
+  if (!trimmed) return "";
+  return trimmed.startsWith("+") ? trimmed : "+" + trimmed;
+}
+
 const SHORTCUTS = [
   { label: "WhatsApp", icon: ICONS.whatsapp, href: "https://wa.me/" },
   { label: "Instagram", icon: ICONS.instagram, href: "https://www.instagram.com/" },
@@ -89,16 +96,22 @@ export default function ConnectPage() {
   }
   useEffect(() => { load(); }, []);
 
+  function normalizePhone(raw) {
+    const stripped = raw.trim().replace(/[\s\-()]/g, "");
+    if (!stripped) return "";
+    return stripped.startsWith("+") ? stripped : "+" + stripped;
+  }
+
   async function savePhone(e) {
     e.preventDefault();
-    const phone = e.target.phone.value.trim();
+    const phone = normalizePhone(e.target.phone.value);
     const { error } = await supabase.from("profiles").update({ phone_number: phone }).eq("id", userId);
     if (error) { alert("Couldn't save your number: " + error.message + "\n\nMake sure migration_007_chat.sql has been run in Supabase SQL Editor."); return; }
     setMyPhone(phone);
   }
 
   async function searchByPhone() {
-    const phone = searchPhone.trim();
+    const phone = normalizePhone(searchPhone);
     if (!phone) return;
     setSearching(true);
     const { data, error } = await supabase.rpc("find_user_by_phone", { _phone: phone });
@@ -254,7 +267,7 @@ export default function ConnectPage() {
             <h2>Your number</h2>
             <p className="muted small">Set your phone number so friends can find you, just like saving a contact.</p>
             <form onSubmit={savePhone} className="row">
-              <input name="phone" defaultValue={myPhone} placeholder="+91 98765 43210" style={{ flex: 1 }} />
+              <input name="phone" defaultValue={displayPhone(myPhone)} placeholder="+91 98765 43210" style={{ flex: 1 }} />
               <button className="btn small" type="submit">Save</button>
             </form>
           </div>
