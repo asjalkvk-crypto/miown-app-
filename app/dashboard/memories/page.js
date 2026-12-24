@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { localDateStr } from "@/lib/local-date";
+import { compressImage } from "@/lib/compress-image";
 
 function startOfCalendar(viewDate) {
   const first = new Date(viewDate.getFullYear(), viewDate.getMonth(), 1);
@@ -22,7 +23,7 @@ export default function MemoriesPage() {
   const [selectedDay, setSelectedDay] = useState(() => localDateStr());
 
   async function loadAll() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     setUserId(user.id);
     const [n, e, p] = await Promise.all([
       supabase.from("notes").select("*").order("created_at", { ascending: false }),
@@ -71,8 +72,9 @@ export default function MemoriesPage() {
   async function delEvent(id) { await supabase.from("events").delete().eq("id", id); loadAll(); }
 
   async function addPhoto(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const raw = e.target.files?.[0];
+    if (!raw) return;
+    const file = await compressImage(raw);
     const path = `${userId}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
     const { error } = await supabase.storage.from("photos").upload(path, file);
     if (error) { alert("Couldn't upload that photo: " + error.message); return; }

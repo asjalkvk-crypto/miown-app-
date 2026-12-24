@@ -36,7 +36,7 @@ function LoginForm() {
       <button className="btn" type="submit" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
       <div className="row" style={{ justifyContent: "space-between" }}>
         <Link className="small" href="/forgot-password">Forgot password?</Link>
-        <Link className="small" href="/signup">Create an account</Link>
+        <Link className="small" href={params.get("next") ? `/signup?next=${encodeURIComponent(params.get("next"))}` : "/signup"}>Create an account</Link>
       </div>
     </form>
   );

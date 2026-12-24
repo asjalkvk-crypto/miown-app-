@@ -64,7 +64,7 @@ export default function HomePage() {
   }
 
   async function load() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     const { data: profileData } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
     setProfile(profileData);
     const { data: goalsData } = await supabase.from("goals").select("*").eq("user_id", user.id).eq("archived", false).order("created_at");

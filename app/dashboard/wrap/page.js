@@ -18,7 +18,7 @@ export default function WrapPage() {
   useEffect(() => {
     (async () => {
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
       if (!user) { setLoading(false); return; }
       const since = monthStart();
       const [a, b, c, d, e] = await Promise.all([

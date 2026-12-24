@@ -27,7 +27,7 @@ export default function PlansPage() {
   const [yearViewGoal, setYearViewGoal] = useState(null); // goal id currently showing 12-month overview
 
   async function loadAll() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     setUserId(user.id);
     const { data: gs } = await supabase.from("goals").select("*").eq("archived", false).order("created_at", { ascending: false });
     setGoals(gs || []);

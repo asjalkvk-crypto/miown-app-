@@ -54,6 +54,8 @@ export default function ConnectPage() {
   const [searchPhone, setSearchPhone] = useState("");
   const [searchResult, setSearchResult] = useState(undefined); // undefined=not searched, null=not found
   const [searching, setSearching] = useState(false);
+  const [inviteCode, setInviteCode] = useState(null);
+  const [inviteCopied, setInviteCopied] = useState(false);
 
   // chats
   const [chats, setChats] = useState([]);
@@ -66,7 +68,7 @@ export default function ConnectPage() {
   const [dbReady, setDbReady] = useState(true);
 
   async function load() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     setUserId(user.id);
     const { data: prof, error: profErr } = await supabase.from("profiles").select("phone_number").eq("id", user.id).maybeSingle();
     if (profErr) setDbReady(false);
@@ -75,6 +77,20 @@ export default function ConnectPage() {
     setReplies(r || []);
     await Promise.all([loadConnections(), loadChats(user.id)]);
     setLoading(false);
+  }
+
+  async function getInviteLink() {
+    const { data, error } = await supabase.rpc("ensure_invite_code");
+    if (error) { alert("Couldn't create your invite link: " + error.message); return; }
+    setInviteCode(data);
+  }
+  function inviteUrl() {
+    return `${window.location.origin}/invite/${inviteCode}`;
+  }
+  async function copyInviteLink() {
+    try { await navigator.clipboard.writeText(inviteUrl()); } catch {}
+    setInviteCopied(true);
+    setTimeout(() => setInviteCopied(false), 2000);
   }
   async function loadConnections() {
     const { data, error } = await supabase.rpc("my_connections");
@@ -270,6 +286,26 @@ export default function ConnectPage() {
               <input name="phone" defaultValue={displayPhone(myPhone)} placeholder="+91 98765 43210" style={{ flex: 1 }} />
               <button className="btn small" type="submit">Save</button>
             </form>
+          </div>
+
+          <div className="panel" style={{ marginBottom: 14 }}>
+            <h2>Invite a friend</h2>
+            <p className="muted small">Share your personal link — when they tap it and hit Connect, you're instantly linked. No numbers to type, no requests to accept.</p>
+            {!inviteCode ? (
+              <button className="btn small" style={{ marginTop: 8 }} onClick={getInviteLink}>Get my invite link</button>
+            ) : (
+              <div style={{ marginTop: 8 }}>
+                <div className="row">
+                  <input readOnly value={inviteUrl()} style={{ flex: 1 }} onFocus={e => e.target.select()} />
+                  <button className="btn small" onClick={copyInviteLink}>{inviteCopied ? "Copied!" : "Copy"}</button>
+                </div>
+                <button
+                  className="btn small ghost"
+                  style={{ marginTop: 8 }}
+                  onClick={() => window.open(APPS.WhatsApp.open(`Connect with me on MIOWN: ${inviteUrl()}`), "_blank")}
+                >Share on WhatsApp</button>
+              </div>
+            )}
           </div>
 
           <div className="panel" style={{ marginBottom: 14 }}>

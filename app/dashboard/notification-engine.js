@@ -147,7 +147,7 @@ export default function NotificationEngine() {
     let myId = null;
     let channel;
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
       myId = user?.id;
       channel = supabase.channel("global-messages")
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async (payload) => {

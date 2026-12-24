@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { compressImage } from "@/lib/compress-image";
 import { useCall, CallOverlay } from "../../webrtc-call";
 
 function fmtTime(ts) { return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
@@ -55,7 +56,7 @@ export default function ChatPage({ params }) {
   }
 
   const load = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     setUserId(user.id);
     const { data: prof } = await supabase.from("profiles").select("name").eq("id", user.id).maybeSingle();
     setMyName(prof?.name || "Someone");
@@ -149,8 +150,9 @@ export default function ChatPage({ params }) {
   function startEdit(msg) { setEditingId(msg.id); setText(msg.body); setReplyTo(null); }
 
   async function uploadImage(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const raw = e.target.files?.[0];
+    if (!raw) return;
+    const file = await compressImage(raw);
     const ext = file.name.split(".").pop() || "jpg";
     const path = `${chatId}/${userId}-${Date.now()}.${ext}`;
     const { error } = await supabase.storage.from("chat-media").upload(path, file);

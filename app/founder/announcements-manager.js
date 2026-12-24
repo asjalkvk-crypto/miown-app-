@@ -14,7 +14,7 @@ export default function AnnouncementsManager({ announcements }) {
     const body = e.target.body.value.trim();
     if (!title || !body) return;
     setBusy(true);
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     await supabase.from("announcements").insert({ title, body, created_by: user.id, published: false });
     setBusy(false);
     e.target.reset();

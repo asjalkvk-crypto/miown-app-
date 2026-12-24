@@ -22,7 +22,7 @@ export default function GrowthPage() {
   const [loading, setLoading] = useState(true);
 
   async function load() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     setUserId(user.id);
     const [{ data: g }, { data: t }, { data: c }, { data: tx }] = await Promise.all([
       supabase.from("goals").select("id,title").eq("user_id", user.id).eq("archived", false),

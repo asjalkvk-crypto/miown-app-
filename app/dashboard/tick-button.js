@@ -14,7 +14,7 @@ export default function TickButton({ goalId, on }) {
 
   async function toggle() {
     setBusy(true);
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     if (on) {
       await supabase.from("goal_ticks").delete().eq("goal_id", goalId).eq("tick_date", today());
     } else {

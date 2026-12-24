@@ -43,7 +43,7 @@ export default function LibraryPage() {
   }, []);
 
   async function markOpened(book) {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     const existing = progress[book.id];
     await supabase.from("library_progress").upsert({
       user_id: user.id, book_id: book.id,
@@ -54,7 +54,7 @@ export default function LibraryPage() {
     loadProgress();
   }
   async function toggleFavorite(book) {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     const existing = progress[book.id];
     await supabase.from("library_progress").upsert({
       user_id: user.id, book_id: book.id,
@@ -65,7 +65,7 @@ export default function LibraryPage() {
     loadProgress();
   }
   async function setStatus(book, status) {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     const existing = progress[book.id];
     await supabase.from("library_progress").upsert({
       user_id: user.id, book_id: book.id,
@@ -85,7 +85,7 @@ export default function LibraryPage() {
   async function saveNote(book) {
     const text = noteText.trim();
     if (!text) return;
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     await supabase.from("library_notes").insert({
       user_id: user.id, book_id: book.id, book_title: book.title, quote: text,
     });

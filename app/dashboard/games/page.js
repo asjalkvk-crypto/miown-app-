@@ -17,7 +17,7 @@ export default function GamesPage() {
   const [userId, setUserId] = useState(null);
 
   async function loadBests() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     setUserId(user?.id);
     const { data } = await supabase.from("game_scores").select("game, score");
     const map = {};

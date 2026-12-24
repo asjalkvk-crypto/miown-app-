@@ -50,7 +50,7 @@ export default function MoneyPage() {
   const thisMonth = localDateStr().slice(0, 7);
 
   async function loadAll() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     setUserId(user.id);
     const { data: p } = await supabase.from("profiles").select("budget").eq("id", user.id).maybeSingle();
     setProfile(p);

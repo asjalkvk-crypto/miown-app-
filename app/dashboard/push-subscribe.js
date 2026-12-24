@@ -38,7 +38,7 @@ export default function PushSubscribe() {
             applicationServerKey: urlBase64ToUint8Array(vapidKey),
           });
         }
-        const { data: { user } } = await supabase.auth.getUser();
+        const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
         if (!user) return;
         const json = sub.toJSON();
         await supabase.from("push_subscriptions").upsert({
