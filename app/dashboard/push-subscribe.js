@@ -31,11 +31,23 @@ export default function PushSubscribe() {
 
       try {
         const reg = await navigator.serviceWorker.ready;
+        const desiredKey = urlBase64ToUint8Array(vapidKey);
         let sub = await reg.pushManager.getSubscription();
+        // If this device already subscribed under an older VAPID key (e.g. after
+        // a server migration rotated it), that stale subscription silently fails
+        // forever — drop it and subscribe fresh instead of reusing it.
+        if (sub) {
+          const existingRaw = sub.options?.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+          const matches = existingRaw && existingRaw.length === desiredKey.length && existingRaw.every((b, i) => b === desiredKey[i]);
+          if (!matches) {
+            await sub.unsubscribe().catch(() => {});
+            sub = null;
+          }
+        }
         if (!sub) {
           sub = await reg.pushManager.subscribe({
             userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(vapidKey),
+            applicationServerKey: desiredKey,
           });
         }
         const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
