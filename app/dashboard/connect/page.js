@@ -171,14 +171,18 @@ export default function ConnectPage() {
       // reuse an existing 1:1 chat if one already exists, instead of creating a duplicate
       const existing = chats.find(c => !c.is_group && c.otherId === otherId);
       if (existing) { router.push(`/dashboard/connect/chat/${existing.id}`); return; }
-      const { data: chat } = await supabase.from("chats").insert({ is_group: false, created_by: userId }).select().single();
-      await supabase.from("chat_members").insert([{ chat_id: chat.id, user_id: userId }, { chat_id: chat.id, user_id: otherId }]);
+      const { data: chat, error: chatErr } = await supabase.from("chats").insert({ is_group: false, created_by: userId }).select().single();
+      if (chatErr || !chat) { alert("Couldn't start that chat: " + (chatErr?.message || "unknown error")); return; }
+      const { error: memErr } = await supabase.from("chat_members").insert([{ chat_id: chat.id, user_id: userId }, { chat_id: chat.id, user_id: otherId }]);
+      if (memErr) { alert("Couldn't add you both to the chat: " + memErr.message); return; }
       router.push(`/dashboard/connect/chat/${chat.id}`);
     } else {
       const name = groupName.trim() || "New group";
-      const { data: chat } = await supabase.from("chats").insert({ is_group: true, name, created_by: userId }).select().single();
+      const { data: chat, error: chatErr } = await supabase.from("chats").insert({ is_group: true, name, created_by: userId }).select().single();
+      if (chatErr || !chat) { alert("Couldn't start that group: " + (chatErr?.message || "unknown error")); return; }
       const rows = [{ chat_id: chat.id, user_id: userId }, ...[...picked].map(id => ({ chat_id: chat.id, user_id: id }))];
-      await supabase.from("chat_members").insert(rows);
+      const { error: memErr } = await supabase.from("chat_members").insert(rows);
+      if (memErr) { alert("Couldn't add everyone to the group: " + memErr.message); return; }
       router.push(`/dashboard/connect/chat/${chat.id}`);
     }
   }
