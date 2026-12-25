@@ -18,8 +18,12 @@ export default async function LandingPage() {
     );
   }
 
+  // Tells Google the site name
+  const siteInfo = { "@context": "https://schema.org", "@type": "WebSite", name: "MIOWN", url: "https://miown-live.vercel.app/" };
+
   return (
     <div className="auth-wrap">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteInfo) }} />
       <div>
         <h1>{appName}</h1>
         <p className="muted" style={{ marginTop: 10 }}>{welcome}</p>
