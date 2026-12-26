@@ -32,10 +32,8 @@ export async function middleware(request) {
   const path = request.nextUrl.pathname;
   const isAuthPage = path.startsWith("/login") || path.startsWith("/signup") || path.startsWith("/forgot-password") || path.startsWith("/update-password");
   const isPublic = isAuthPage || path === "/" || path.startsWith("/_next") || path.startsWith("/api");
-  // Files Google must be able to read without logging in
-  const isSearchFile = path === "/googlee96d070beb7a64ce.html" || path === "/robots.txt" || path === "/sitemap.xml";
 
-  if (!user && !isPublic && !isSearchFile) {
+  if (!user && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", path);

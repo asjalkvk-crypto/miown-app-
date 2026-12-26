@@ -150,6 +150,45 @@ async function handle(req) {
     }).eq("id", ev.id);
   }
 
+  // Debt due-date reminders: "1 day before" and "due today", once each.
+  const { data: dayBeforeDebts } = await admin
+    .from("debts")
+    .select("*")
+    .eq("archived", false)
+    .eq("remind", true)
+    .eq("notified_day_before", false)
+    .eq("due_date", addDays(today, 1));
+  for (const d of dayBeforeDebts || []) {
+    if (!d.user_id) continue;
+    const verb = d.direction === "owe" ? "You owe" : "Owed to you";
+    sent += await sendPush(admin, d.user_id, {
+      title: "Due tomorrow: " + d.party_name,
+      body: `${verb} — due ${d.due_date}`,
+      url: "/dashboard/money",
+      tag: `debt-day-before-${d.id}`,
+    });
+    await admin.from("debts").update({ notified_day_before: true }).eq("id", d.id);
+  }
+
+  const { data: dueTodayDebts } = await admin
+    .from("debts")
+    .select("*")
+    .eq("archived", false)
+    .eq("remind", true)
+    .eq("notified_due", false)
+    .eq("due_date", today);
+  for (const d of dueTodayDebts || []) {
+    if (!d.user_id) continue;
+    const verb = d.direction === "owe" ? "You owe" : "Owed to you";
+    sent += await sendPush(admin, d.user_id, {
+      title: "Due today: " + d.party_name,
+      body: verb,
+      url: "/dashboard/money",
+      tag: `debt-due-${d.id}`,
+    });
+    await admin.from("debts").update({ notified_due: true }).eq("id", d.id);
+  }
+
   // Daily plan/goal reminders.
   const { data: goals } = await admin
     .from("goals")
