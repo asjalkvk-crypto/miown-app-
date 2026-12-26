@@ -31,7 +31,10 @@ export async function middleware(request) {
 
   const path = request.nextUrl.pathname;
   const isAuthPage = path.startsWith("/login") || path.startsWith("/signup") || path.startsWith("/forgot-password") || path.startsWith("/update-password");
-  const isPublic = isAuthPage || path === "/" || path.startsWith("/_next") || path.startsWith("/api");
+  const isPublic = isAuthPage || path === "/" || path.startsWith("/_next") || path.startsWith("/api")
+    // Keep these open: Google, phone install and the legal pages need them
+    || ["/googlee96d070beb7a64ce.html", "/robots.txt", "/sitemap.xml", "/manifest.json", "/terms", "/privacy"].includes(path)
+    || path.startsWith("/icons/");
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();

@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://miown-live.vercel.app/sitemap.xml

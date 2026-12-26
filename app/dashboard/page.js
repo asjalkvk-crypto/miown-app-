@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { localDateStr } from "@/lib/local-date";
 import TickButton from "./tick-button";
+import WelcomeCard from "./welcome-card";
 
 function firstName(n) { return String(n || "").trim().split(/\s+/)[0] || "there"; }
 function daysAgo(n) { const d = new Date(); d.setDate(d.getDate() - n); return d; }
@@ -87,6 +88,7 @@ export default function HomePage() {
 
   return (
     <div>
+      <WelcomeCard />
       <div className="top">
         <div>
           <p className="eyebrow">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>

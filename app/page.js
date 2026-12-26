@@ -30,6 +30,7 @@ export default async function LandingPage() {
           <Link className="btn" href="/signup">Create account</Link>
           <Link className="btn ghost" href="/login">Log in</Link>
         </div>
+        <p className="small muted"><Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy</Link></p>
       </div>
     </div>
   );

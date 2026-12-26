@@ -60,6 +60,7 @@ function SignupForm() {
         </label>
         {err && <p className="err">{err}</p>}
         <button className="btn" type="submit" disabled={busy}>{busy ? "Creating…" : "Create account"}</button>
+        <p className="small muted">By creating an account you agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.</p>
         <p className="small muted">Already have an account? <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}>Log in</Link></p>
       </form>
     </div>
