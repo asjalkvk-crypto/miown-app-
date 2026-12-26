@@ -1,11 +1,13 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-export default function SignupPage() {
+function SignupForm() {
   const router = useRouter();
+  const params = useSearchParams();
+  const next = params.get("next") || "";
   const supabase = createClient();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -26,7 +28,7 @@ export default function SignupPage() {
     });
     setBusy(false);
     if (error) { setErr(error.message); return; }
-    if (data.session) { router.push("/dashboard"); return; }
+    if (data.session) { router.push(next || "/dashboard"); return; }
     setSent(true); // email confirmation required by the Supabase project's settings
   }
 
@@ -36,7 +38,7 @@ export default function SignupPage() {
         <div className="panel">
           <h1>Check your email</h1>
           <p className="muted">We sent a confirmation link to {email}. Open it to finish creating your account.</p>
-          <Link className="link-btn" href="/login">Back to log in</Link>
+          <Link className="link-btn" href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}>Back to log in</Link>
         </div>
       </div>
     );
@@ -44,6 +46,7 @@ export default function SignupPage() {
 
   return (
     <div className="auth-wrap">
+      <div className="brand-mark"><span className="brand-m">M</span></div>
       <h1>Create your MIOWN account</h1>
       <form className="panel" onSubmit={onSubmit}>
         <label className="fld"><span>Name</span>
@@ -57,8 +60,16 @@ export default function SignupPage() {
         </label>
         {err && <p className="err">{err}</p>}
         <button className="btn" type="submit" disabled={busy}>{busy ? "Creating…" : "Create account"}</button>
-        <p className="small muted">Already have an account? <Link href="/login">Log in</Link></p>
+        <p className="small muted">Already have an account? <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}>Log in</Link></p>
       </form>
     </div>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense fallback={null}>
+      <SignupForm />
+    </Suspense>
   );
 }

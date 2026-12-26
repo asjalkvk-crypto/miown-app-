@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { localDateStr } from "@/lib/local-date";
+import { compressImage } from "@/lib/compress-image";
 
 export default function ProfilePage() {
   const supabase = createClient();
@@ -15,7 +17,7 @@ export default function ProfilePage() {
   const [stats, setStats] = useState(null);
 
   async function load() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     setEmail(user.email);
     const { data: p } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
     setProfile(p);
@@ -34,7 +36,7 @@ export default function ProfilePage() {
     let streak = 0;
     for (let i = 0; i < 90; i++) {
       const d = new Date(); d.setDate(d.getDate() - i);
-      const key = d.toISOString().slice(0, 10);
+      const key = localDateStr(d);
       if (days.has(key)) streak++;
       else if (i === 0) continue;
       else break;
@@ -60,7 +62,7 @@ export default function ProfilePage() {
 
   async function save(e) {
     e.preventDefault();
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     await supabase.from("profiles").update({
       name: e.target.name.value, tagline: e.target.tagline.value,
     }).eq("id", user.id);
@@ -68,10 +70,11 @@ export default function ProfilePage() {
   }
 
   async function uploadPhoto(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const raw = e.target.files?.[0];
+    if (!raw) return;
     setUploadingPhoto(true);
-    const { data: { user } } = await supabase.auth.getUser();
+    const file = await compressImage(raw, { maxDim: 480, quality: 0.85 });
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     const ext = file.name.split(".").pop() || "jpg";
     const path = `${user.id}/avatar.${ext}`;
     const { error } = await supabase.storage.from("avatars").upload(path, file, { upsert: true });

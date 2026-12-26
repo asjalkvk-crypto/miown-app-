@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 const APPS = {
@@ -23,6 +24,13 @@ const ICONS = {
   ),
 };
 
+function displayPhone(p) {
+  if (!p) return "";
+  const trimmed = p.trim();
+  if (!trimmed) return "";
+  return trimmed.startsWith("+") ? trimmed : "+" + trimmed;
+}
+
 const SHORTCUTS = [
   { label: "WhatsApp", icon: ICONS.whatsapp, href: "https://wa.me/" },
   { label: "Instagram", icon: ICONS.instagram, href: "https://www.instagram.com/" },
@@ -32,19 +40,152 @@ const SHORTCUTS = [
 
 export default function ConnectPage() {
   const supabase = createClient();
+  const router = useRouter();
+  const [tab, setTab] = useState("chats");
   const [userId, setUserId] = useState(null);
+  const [myPhone, setMyPhone] = useState("");
+
+  // quick replies
   const [replies, setReplies] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [copiedId, setCopiedId] = useState(null);
 
+  // people / connections
+  const [connections, setConnections] = useState([]);
+  const [searchPhone, setSearchPhone] = useState("");
+  const [searchResult, setSearchResult] = useState(undefined); // undefined=not searched, null=not found
+  const [searching, setSearching] = useState(false);
+  const [inviteCode, setInviteCode] = useState(null);
+  const [inviteCopied, setInviteCopied] = useState(false);
+
+  // chats
+  const [chats, setChats] = useState([]);
+  const [showNewChat, setShowNewChat] = useState(false);
+  const [newChatMode, setNewChatMode] = useState("dm"); // 'dm' | 'group'
+  const [picked, setPicked] = useState(new Set());
+  const [groupName, setGroupName] = useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [dbReady, setDbReady] = useState(true);
+
   async function load() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     setUserId(user.id);
-    const { data } = await supabase.from("quick_replies").select("*").order("created_at", { ascending: false });
-    setReplies(data || []);
+    const { data: prof, error: profErr } = await supabase.from("profiles").select("phone_number").eq("id", user.id).maybeSingle();
+    if (profErr) setDbReady(false);
+    setMyPhone(prof?.phone_number || "");
+    const { data: r } = await supabase.from("quick_replies").select("*").order("created_at", { ascending: false });
+    setReplies(r || []);
+    await Promise.all([loadConnections(), loadChats(user.id)]);
     setLoading(false);
   }
+
+  async function getInviteLink() {
+    const { data, error } = await supabase.rpc("ensure_invite_code");
+    if (error) { alert("Couldn't create your invite link: " + error.message); return; }
+    setInviteCode(data);
+  }
+  function inviteUrl() {
+    return `${window.location.origin}/invite/${inviteCode}`;
+  }
+  async function copyInviteLink() {
+    try { await navigator.clipboard.writeText(inviteUrl()); } catch {}
+    setInviteCopied(true);
+    setTimeout(() => setInviteCopied(false), 2000);
+  }
+  async function loadConnections() {
+    const { data, error } = await supabase.rpc("my_connections");
+    if (error) setDbReady(false);
+    setConnections(data || []);
+  }
+  async function loadChats(uid) {
+    const { data: memberRows } = await supabase.from("chat_members").select("chat_id").eq("user_id", uid);
+    const ids = (memberRows || []).map(m => m.chat_id);
+    if (!ids.length) { setChats([]); return; }
+    const { data: cs } = await supabase.from("chats").select("*").in("id", ids).order("created_at", { ascending: false });
+    const withNames = await Promise.all((cs || []).map(async c => {
+      if (c.is_group) return { ...c, display: c.name || "Group chat" };
+      const { data: members } = await supabase.rpc("chat_member_profiles", { _chat_id: c.id });
+      const other = (members || []).find(m => m.id !== uid);
+      return { ...c, display: other?.name || "Chat", avatar: other?.avatar_url, otherId: other?.id };
+    }));
+    setChats(withNames);
+  }
   useEffect(() => { load(); }, []);
+
+  function normalizePhone(raw) {
+    const stripped = raw.trim().replace(/[\s\-()]/g, "");
+    if (!stripped) return "";
+    return stripped.startsWith("+") ? stripped : "+" + stripped;
+  }
+
+  async function savePhone(e) {
+    e.preventDefault();
+    const phone = normalizePhone(e.target.phone.value);
+    const { error } = await supabase.from("profiles").update({ phone_number: phone }).eq("id", userId);
+    if (error) { alert("Couldn't save your number: " + error.message + "\n\nMake sure migration_007_chat.sql has been run in Supabase SQL Editor."); return; }
+    setMyPhone(phone);
+  }
+
+  async function searchByPhone() {
+    const phone = normalizePhone(searchPhone);
+    if (!phone) return;
+    setSearching(true);
+    const { data, error } = await supabase.rpc("find_user_by_phone", { _phone: phone });
+    setSearching(false);
+    if (error) { alert("Couldn't search: " + error.message + "\n\nMake sure migration_007_chat.sql has been run in Supabase SQL Editor."); return; }
+    setSearchResult(data && data.length ? data[0] : null);
+  }
+  async function sendRequest(otherId) {
+    const { error } = await supabase.from("connections").insert({ requester_id: userId, addressee_id: otherId });
+    if (error) { alert("Couldn't send request: " + error.message); return; }
+    setSearchResult(undefined); setSearchPhone("");
+    loadConnections();
+  }
+  async function respond(connId, status) {
+    const { error } = await supabase.from("connections").update({ status }).eq("id", connId);
+    if (error) { alert("Couldn't update that: " + error.message); return; }
+    loadConnections();
+  }
+  async function removeConnection(connId) {
+    const { error } = await supabase.from("connections").delete().eq("id", connId);
+    if (error) { alert("Couldn't remove that: " + error.message); return; }
+    loadConnections();
+  }
+
+  const accepted = connections.filter(c => c.status === "accepted");
+  const incoming = connections.filter(c => c.status === "pending" && !c.i_am_requester);
+  const outgoing = connections.filter(c => c.status === "pending" && c.i_am_requester);
+
+  function togglePick(id) {
+    setPicked(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+
+  async function startChat() {
+    if (!picked.size) return;
+    if (newChatMode === "dm") {
+      const otherId = [...picked][0];
+      // reuse an existing 1:1 chat if one already exists, instead of creating a duplicate
+      const existing = chats.find(c => !c.is_group && c.otherId === otherId);
+      if (existing) { router.push(`/dashboard/connect/chat/${existing.id}`); return; }
+      const { data: chat, error: chatErr } = await supabase.from("chats").insert({ is_group: false, created_by: userId }).select().single();
+      if (chatErr || !chat) { alert("Couldn't start that chat: " + (chatErr?.message || "unknown error")); return; }
+      const { error: memErr } = await supabase.from("chat_members").insert([{ chat_id: chat.id, user_id: userId }, { chat_id: chat.id, user_id: otherId }]);
+      if (memErr) { alert("Couldn't add you both to the chat: " + memErr.message); return; }
+      router.push(`/dashboard/connect/chat/${chat.id}`);
+    } else {
+      const name = groupName.trim() || "New group";
+      const { data: chat, error: chatErr } = await supabase.from("chats").insert({ is_group: true, name, created_by: userId }).select().single();
+      if (chatErr || !chat) { alert("Couldn't start that group: " + (chatErr?.message || "unknown error")); return; }
+      const rows = [{ chat_id: chat.id, user_id: userId }, ...[...picked].map(id => ({ chat_id: chat.id, user_id: id }))];
+      const { error: memErr } = await supabase.from("chat_members").insert(rows);
+      if (memErr) { alert("Couldn't add everyone to the group: " + memErr.message); return; }
+      router.push(`/dashboard/connect/chat/${chat.id}`);
+    }
+  }
 
   async function addReply(e) {
     e.preventDefault();
@@ -56,7 +197,6 @@ export default function ConnectPage() {
     load();
   }
   async function delReply(id) { await supabase.from("quick_replies").delete().eq("id", id); load(); }
-
   async function useReply(r) {
     try { await navigator.clipboard.writeText(r.text); } catch {}
     setCopiedId(r.id);
@@ -69,48 +209,217 @@ export default function ConnectPage() {
   return (
     <div>
       <h1>Connect</h1>
-      <p className="muted small" style={{ marginTop: 4 }}>
-        Save quick replies for the apps you use most. Tapping one copies the text and opens the app — Instagram doesn't let us pre-fill a message, so it's copied to your clipboard ready to paste.
-      </p>
 
-      <div className="shortcut-row">
-        {SHORTCUTS.map((s) => (
-          <a key={s.label} className="shortcut" href={s.href} target="_blank" rel="noreferrer">
-            <span className="shortcut-ic">{s.icon}</span>
-            <span className="shortcut-lb">{s.label}</span>
-          </a>
+      {!dbReady && (
+        <div className="panel" style={{ margin: "14px 0", borderLeft: "4px solid var(--bad)" }}>
+          <b style={{ color: "var(--bad)" }}>Chat setup isn't finished yet</b>
+          <p className="muted small" style={{ marginTop: 6 }}>
+            People and Chats need one more SQL file run in Supabase: open the SQL Editor in your Supabase project and run <code>supabase/migration_007_chat.sql</code> from the app's zip, then reload this page.
+          </p>
+        </div>
+      )}
+
+      <div className="row" style={{ margin: "16px 0", overflowX: "auto", flexWrap: "nowrap" }}>
+        {["chats", "people", "shortcuts"].map(t => (
+          <button key={t} className={`btn small ${tab === t ? "" : "ghost"}`} onClick={() => setTab(t)} style={{ flex: "none" }}>
+            {t === "chats" ? "Chats" : t === "people" ? "People" : "Quick replies"}
+          </button>
         ))}
       </div>
 
-      <div className="panel" style={{ margin: "16px 0" }}>
-        <form onSubmit={addReply} className="row" style={{ flexDirection: "column", alignItems: "stretch" }}>
-          <label className="fld">
-            <span>App</span>
-            <select name="app" defaultValue="WhatsApp">
-              {Object.keys(APPS).map(a => <option key={a} value={a}>{a}</option>)}
-            </select>
-          </label>
-          <label className="fld"><span>Message</span><textarea name="text" placeholder="On my way, be there in 10!" required /></label>
-          <button className="btn small" type="submit">Save quick reply</button>
-        </form>
-      </div>
-
-      <div className="list">
-        {replies.map(r => (
-          <div key={r.id} className="item">
-            <div className="item-main">
-              <b>{r.app}</b>
-              <span className="meta">{r.text}</span>
-              {copiedId === r.id && <span className="ok small">Copied — opening {r.app}…</span>}
+      {tab === "chats" && (
+        <div>
+          {!showNewChat ? (
+            <button className="btn small" style={{ marginBottom: 14 }} onClick={() => setShowNewChat(true)}>+ New chat or group</button>
+          ) : (
+            <div className="panel" style={{ marginBottom: 14 }}>
+              <div className="row" style={{ marginBottom: 10 }}>
+                <button className={`btn small ${newChatMode === "dm" ? "" : "ghost"}`} onClick={() => { setNewChatMode("dm"); setPicked(new Set()); }}>1:1 chat</button>
+                <button className={`btn small ${newChatMode === "group" ? "" : "ghost"}`} onClick={() => { setNewChatMode("group"); setPicked(new Set()); }}>Group</button>
+              </div>
+              {newChatMode === "group" && (
+                <label className="fld"><span>Group name</span><input value={groupName} onChange={e => setGroupName(e.target.value)} placeholder="e.g. Family" /></label>
+              )}
+              <p className="muted small" style={{ margin: "8px 0 4px" }}>{newChatMode === "dm" ? "Pick one contact" : "Pick contacts to add"}</p>
+              <div className="list">
+                {accepted.map(c => (
+                  <label key={c.connection_id} className="item" style={{ cursor: "pointer" }}>
+                    <input
+                      type={newChatMode === "dm" ? "radio" : "checkbox"}
+                      name="pick"
+                      checked={picked.has(c.other_id)}
+                      onChange={() => newChatMode === "dm" ? setPicked(new Set([c.other_id])) : togglePick(c.other_id)}
+                    />
+                    <div className="item-main"><b>{c.other_name}</b></div>
+                  </label>
+                ))}
+                {!accepted.length && <p className="muted small">No contacts yet — add someone in the People tab first.</p>}
+              </div>
+              <div className="row" style={{ marginTop: 10 }}>
+                <button className="btn small" disabled={!picked.size} onClick={startChat}>Start</button>
+                <button className="btn small ghost" onClick={() => setShowNewChat(false)}>Cancel</button>
+              </div>
             </div>
-            <div className="item-acts">
-              <button className="icon-btn" onClick={() => useReply(r)}>Use</button>
-              <button className="icon-btn" onClick={() => delReply(r.id)}>Delete</button>
+          )}
+
+          <div className="list">
+            {chats.map(c => (
+              <div key={c.id} className="item" style={{ cursor: "pointer" }} onClick={() => router.push(`/dashboard/connect/chat/${c.id}`)}>
+                <div className="avatar" style={{ width: 38, height: 38, fontSize: ".9rem" }}>
+                  {c.avatar ? <img src={c.avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} /> : (c.is_group ? "👥" : c.display.slice(0, 1).toUpperCase())}
+                </div>
+                <div className="item-main"><b>{c.display}</b>{c.is_group && <span className="meta">Group</span>}</div>
+              </div>
+            ))}
+            {!chats.length && (
+              <div className="empty">
+                <b>No chats yet</b>
+                <span className="muted">Tap "+ New chat or group" above to start one.</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {tab === "people" && (
+        <div>
+          <div className="panel" style={{ marginBottom: 14 }}>
+            <h2>Your number</h2>
+            <p className="muted small">Set your phone number so friends can find you, just like saving a contact.</p>
+            <form onSubmit={savePhone} className="row">
+              <input name="phone" defaultValue={displayPhone(myPhone)} placeholder="+91 98765 43210" style={{ flex: 1 }} />
+              <button className="btn small" type="submit">Save</button>
+            </form>
+          </div>
+
+          <div className="panel" style={{ marginBottom: 14 }}>
+            <h2>Invite a friend</h2>
+            <p className="muted small">Share your personal link — when they tap it and hit Connect, you're instantly linked. No numbers to type, no requests to accept.</p>
+            {!inviteCode ? (
+              <button className="btn small" style={{ marginTop: 8 }} onClick={getInviteLink}>Get my invite link</button>
+            ) : (
+              <div style={{ marginTop: 8 }}>
+                <div className="row">
+                  <input readOnly value={inviteUrl()} style={{ flex: 1 }} onFocus={e => e.target.select()} />
+                  <button className="btn small" onClick={copyInviteLink}>{inviteCopied ? "Copied!" : "Copy"}</button>
+                </div>
+                <button
+                  className="btn small ghost"
+                  style={{ marginTop: 8 }}
+                  onClick={() => window.open(APPS.WhatsApp.open(`Connect with me on MIOWN: ${inviteUrl()}`), "_blank")}
+                >Share on WhatsApp</button>
+              </div>
+            )}
+          </div>
+
+          <div className="panel" style={{ marginBottom: 14 }}>
+            <h2>Add a contact</h2>
+            <p className="muted small">Type the phone number the way they saved it on MIOWN.</p>
+            <div className="row">
+              <input value={searchPhone} onChange={e => setSearchPhone(e.target.value)} placeholder="+91 98765 43210" style={{ flex: 1 }} />
+              <button className="btn small" onClick={searchByPhone} disabled={searching}>{searching ? "Searching…" : "Find"}</button>
+            </div>
+            {searchResult === null && <p className="muted small" style={{ marginTop: 8 }}>No MIOWN user with that number yet.</p>}
+            {searchResult && (
+              <div className="item" style={{ marginTop: 10 }}>
+                <div className="item-main"><b>{searchResult.name}</b></div>
+                <div className="item-acts"><button className="icon-btn" onClick={() => sendRequest(searchResult.id)}>Send request</button></div>
+              </div>
+            )}
+          </div>
+
+          {!!incoming.length && (
+            <div className="panel" style={{ marginBottom: 14 }}>
+              <h2>Requests for you</h2>
+              <div className="list">
+                {incoming.map(c => (
+                  <div key={c.connection_id} className="item">
+                    <div className="item-main"><b>{c.other_name}</b></div>
+                    <div className="item-acts">
+                      <button className="icon-btn" onClick={() => respond(c.connection_id, "accepted")}>Accept</button>
+                      <button className="icon-btn" onClick={() => removeConnection(c.connection_id)}>Decline</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!!outgoing.length && (
+            <div className="panel" style={{ marginBottom: 14 }}>
+              <h2>Waiting on them</h2>
+              <div className="list">
+                {outgoing.map(c => (
+                  <div key={c.connection_id} className="item">
+                    <div className="item-main"><b>{c.other_name}</b><span className="meta">Pending</span></div>
+                    <div className="item-acts"><button className="icon-btn" onClick={() => removeConnection(c.connection_id)}>Cancel</button></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="panel">
+            <h2>Your contacts</h2>
+            <div className="list">
+              {accepted.map(c => (
+                <div key={c.connection_id} className="item">
+                  <div className="item-main"><b>{c.other_name}</b></div>
+                  <div className="item-acts"><button className="icon-btn" onClick={() => removeConnection(c.connection_id)}>Remove</button></div>
+                </div>
+              ))}
+              {!accepted.length && <p className="muted small">No contacts yet — search their number above.</p>}
             </div>
           </div>
-        ))}
-        {!replies.length && <p className="muted small">No quick replies yet — add one above.</p>}
-      </div>
+        </div>
+      )}
+
+      {tab === "shortcuts" && (
+        <div>
+          <p className="muted small" style={{ marginTop: 4 }}>
+            Save quick replies for the apps you use most. Tapping one copies the text and opens the app — Instagram doesn't let us pre-fill a message, so it's copied to your clipboard ready to paste.
+          </p>
+
+          <div className="shortcut-row">
+            {SHORTCUTS.map((s) => (
+              <a key={s.label} className="shortcut" href={s.href} target="_blank" rel="noreferrer">
+                <span className="shortcut-ic">{s.icon}</span>
+                <span className="shortcut-lb">{s.label}</span>
+              </a>
+            ))}
+          </div>
+
+          <div className="panel" style={{ margin: "16px 0" }}>
+            <form onSubmit={addReply} className="row" style={{ flexDirection: "column", alignItems: "stretch" }}>
+              <label className="fld">
+                <span>App</span>
+                <select name="app" defaultValue="WhatsApp">
+                  {Object.keys(APPS).map(a => <option key={a} value={a}>{a}</option>)}
+                </select>
+              </label>
+              <label className="fld"><span>Message</span><textarea name="text" placeholder="On my way, be there in 10!" required /></label>
+              <button className="btn small" type="submit">Save quick reply</button>
+            </form>
+          </div>
+
+          <div className="list">
+            {replies.map(r => (
+              <div key={r.id} className="item">
+                <div className="item-main">
+                  <b>{r.app}</b>
+                  <span className="meta">{r.text}</span>
+                  {copiedId === r.id && <span className="ok small">Copied — opening {r.app}…</span>}
+                </div>
+                <div className="item-acts">
+                  <button className="icon-btn" onClick={() => useReply(r)}>Use</button>
+                  <button className="icon-btn" onClick={() => delReply(r.id)}>Delete</button>
+                </div>
+              </div>
+            ))}
+            {!replies.length && <p className="muted small">No quick replies yet — add one above.</p>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

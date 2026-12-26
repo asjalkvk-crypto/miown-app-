@@ -1,25 +1,47 @@
-import { createClient } from "@/lib/supabase/server";
+"use client";
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { localDateStr } from "@/lib/local-date";
 
-function monthStart() { const d = new Date(); d.setDate(1); return d.toISOString().slice(0, 10); }
+function monthStart() { const d = new Date(); d.setDate(1); return localDateStr(d); }
 function monthLabel() { return new Date().toLocaleDateString(undefined, { month: "long", year: "numeric" }); }
 function inr(n) { return "₹" + Math.round(+n || 0).toLocaleString("en-IN"); }
 
-export default async function WrapPage() {
-  const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const since = monthStart();
+export default function WrapPage() {
+  const [loading, setLoading] = useState(true);
+  const [ticks, setTicks] = useState(0);
+  const [booksFinished, setBooksFinished] = useState(0);
+  const [memories, setMemories] = useState(0);
+  const [notesCount, setNotesCount] = useState(0);
+  const [txns, setTxns] = useState([]);
 
-  const [{ count: ticks }, { count: booksFinished }, { count: memories }, { data: txns }, { count: notesCount }] = await Promise.all([
-    supabase.from("goal_ticks").select("*", { count: "exact", head: true }).eq("user_id", user.id).gte("tick_date", since),
-    supabase.from("library_progress").select("*", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "finished"),
-    supabase.from("notes").select("*", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since),
-    supabase.from("transactions").select("amount, kind, category").eq("user_id", user.id).eq("kind", "expense").gte("txn_date", since),
-    supabase.from("library_notes").select("*", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since),
-  ]);
+  useEffect(() => {
+    (async () => {
+      const supabase = createClient();
+      const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
+      if (!user) { setLoading(false); return; }
+      const since = monthStart();
+      const [a, b, c, d, e] = await Promise.all([
+        supabase.from("goal_ticks").select("*", { count: "exact", head: true }).eq("user_id", user.id).gte("tick_date", since),
+        supabase.from("library_progress").select("*", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "finished"),
+        supabase.from("notes").select("*", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since),
+        supabase.from("transactions").select("amount, kind, category").eq("user_id", user.id).eq("kind", "expense").gte("txn_date", since),
+        supabase.from("library_notes").select("*", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since),
+      ]);
+      setTicks(a.count || 0);
+      setBooksFinished(b.count || 0);
+      setMemories(c.count || 0);
+      setTxns(d.data || []);
+      setNotesCount(e.count || 0);
+      setLoading(false);
+    })();
+  }, []);
 
-  const totalSpend = (txns || []).reduce((s, t) => s + Number(t.amount), 0);
+  if (loading) return <div className="muted">Loading…</div>;
+
+  const totalSpend = txns.reduce((s, t) => s + Number(t.amount), 0);
   const byCategory = {};
-  (txns || []).forEach(t => { byCategory[t.category] = (byCategory[t.category] || 0) + Number(t.amount); });
+  txns.forEach(t => { byCategory[t.category] = (byCategory[t.category] || 0) + Number(t.amount); });
   const topCategory = Object.entries(byCategory).sort((a, b) => b[1] - a[1])[0];
 
   return (

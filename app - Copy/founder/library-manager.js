@@ -14,7 +14,7 @@ export default function LibraryManager({ books, tracks, links }) {
   const [bulkProgress, setBulkProgress] = useState(null); // {done, total} while a bulk upload is running
 
   async function withUser() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession(); const user = session?.user;
     return user;
   }
 

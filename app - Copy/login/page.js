@@ -36,7 +36,7 @@ function LoginForm() {
       <button className="btn" type="submit" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
       <div className="row" style={{ justifyContent: "space-between" }}>
         <Link className="small" href="/forgot-password">Forgot password?</Link>
-        <Link className="small" href="/signup">Create an account</Link>
+        <Link className="small" href={params.get("next") ? `/signup?next=${encodeURIComponent(params.get("next"))}` : "/signup"}>Create an account</Link>
       </div>
     </form>
   );
@@ -45,7 +45,11 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <div className="auth-wrap">
+      <div className="brand-mark">
+        <span className="brand-m">M</span>
+      </div>
       <h1>Log in to MIOWN</h1>
+      <p className="muted small brand-tag">Your life, your way.</p>
       <Suspense fallback={null}>
         <LoginForm />
       </Suspense>

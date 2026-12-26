@@ -193,3 +193,173 @@ table.admin th,table.admin td{text-align:left;padding:9px 8px;border-bottom:1px 
 .wrap-card h2{font-family:var(--display);font-size:1.6rem;margin:6px 0}
 .wrap-stat{font-size:2rem;font-family:var(--display);font-weight:700}
 .wrap-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:18px}
+
+/* ---- Colorful floating/hanging folders (Home tiles + Plans) ---- */
+@keyframes sway{0%,100%{transform:rotate(var(--tilt,-1.5deg)) translateY(0)}50%{transform:rotate(var(--tilt,-1.5deg)) translateY(-3px)}}
+
+.folder-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:30px 16px;margin-top:28px}
+@media (min-width:560px){.folder-grid{grid-template-columns:repeat(3,1fr)}}
+
+.folder{
+  position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;
+  min-height:104px;padding:18px 14px 14px;border-radius:4px 20px 20px 20px;
+  text-decoration:none;cursor:pointer;border:none;text-align:left;width:100%;
+  box-shadow:0 10px 22px -10px rgba(36,31,23,.38),0 2px 5px rgba(36,31,23,.14);
+  transform:rotate(var(--tilt,-1.5deg));
+  transition:transform .25s ease,box-shadow .25s ease;
+  animation:sway 5s ease-in-out infinite;
+  animation-delay:var(--sway-delay,0s);
+}
+.folder:hover,.folder:active{transform:rotate(0deg) translateY(-4px) scale(1.02);box-shadow:0 16px 30px -10px rgba(36,31,23,.42);animation-play-state:paused}
+.folder::before{
+  content:"";position:absolute;top:-12px;left:10%;width:48%;height:16px;
+  background:var(--folder-bg);border-radius:8px 10px 0 0;
+}
+.folder b{font-family:var(--display);font-size:.96rem;line-height:1.25}
+.folder span{font-size:.7rem;opacity:.82;font-weight:700}
+.folder-ic{position:absolute;top:10px;right:12px;font-size:1.25rem;opacity:.92}
+
+/* Calm palette: tints of Basil (green) and Daffodil (yellow) plus one soft
+   neutral — not a rainbow. At most one accent colour per section. */
+.folder-y{--folder-bg:#F6E7A8;background:var(--folder-bg);color:#5C4A12}
+.folder-g{--folder-bg:#C9DCBC;background:var(--folder-bg);color:#2C4323}
+.folder-y2{--folder-bg:#F0D368;background:var(--folder-bg);color:#4A3B05}
+.folder-g2{--folder-bg:#A9C494;background:var(--folder-bg);color:#1C3314}
+.folder-neutral{--folder-bg:#EFE2D3;background:var(--folder-bg);color:#4A3B2A}
+
+/* Plan calendar (inside an opened plan folder) */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin:14px 0 10px}
+.cal-head b{font-family:var(--display);font-size:1.05rem}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-day{
+  aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);
+  display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:600;color:var(--muted);
+  transition:transform .12s ease,background .15s ease;
+}
+.cal-day:active{transform:scale(.92)}
+.cal-day.on{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink);border-color:transparent}
+.cal-day.today{box-shadow:0 0 0 2px var(--pop) inset}
+
+.month-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (min-width:480px){.month-grid{grid-template-columns:repeat(4,1fr)}}
+.month-tile{
+  border-radius:var(--r-sm);padding:14px 10px;background:var(--surface-2);text-align:center;
+  display:flex;flex-direction:column;gap:6px;align-items:center;border:none;cursor:pointer;
+}
+.month-tile b{font-size:.84rem}
+.month-ring{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:.68rem;font-weight:700;color:var(--accent-ink)}
+
+/* ---- Voice/video call overlay ---- */
+.call-overlay{
+  position:fixed;inset:0;z-index:80;background:#0D0B07;color:#fff6ee;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+}
+.call-video-remote{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;background:#000}
+.call-video-local{
+  position:absolute;bottom:110px;right:16px;width:110px;height:150px;object-fit:cover;
+  border-radius:14px;border:2px solid rgba(255,255,255,.3);box-shadow:0 6px 18px rgba(0,0,0,.4);
+}
+.call-ring{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.call-avatar{
+  width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  display:grid;place-items:center;font-size:2rem;
+}
+.call-actions{display:flex;gap:16px;margin-top:18px;z-index:2}
+.call-actions-bottom{position:absolute;bottom:34px;left:0;right:0;justify-content:center}
+.call-btn{
+  min-width:56px;min-height:56px;border-radius:50%;display:grid;place-items:center;font-size:1.3rem;
+  background:rgba(255,255,255,.15);color:#fff;border:none;
+}
+.call-accept{background:var(--good)}
+.call-end{background:var(--bad)}
+.call-error{position:absolute;top:24px;left:0;right:0;text-align:center;color:#ffb4a8;font-size:.82rem;z-index:2}
+
+/* ---- Chat conversation ---- */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - var(--navh,64px) - 110px)}
+.chat-header{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.chat-header-acts{margin-left:auto;display:flex;gap:6px}
+.chat-scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px}
+.bubble-row{display:flex}
+.bubble-row.me{justify-content:flex-end}
+.bubble{max-width:78%;padding:9px 12px;border-radius:16px;background:var(--surface-2);position:relative}
+.bubble-row.me .bubble{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink)}
+.bubble .sender{font-size:.68rem;font-weight:700;opacity:.75;display:block;margin-bottom:2px}
+.bubble .reply-preview{font-size:.72rem;opacity:.75;border-left:2px solid currentColor;padding-left:6px;margin-bottom:4px}
+.bubble img.chat-img{max-width:100%;border-radius:10px;display:block;margin-top:2px}
+.bubble .bubble-meta{display:flex;gap:4px;align-items:center;justify-content:flex-end;font-size:.62rem;opacity:.7;margin-top:3px}
+.bubble .tick-blue{color:#4FA8E8}
+.bubble.deleted{font-style:italic;opacity:.6}
+.bubble-acts{display:flex;gap:4px;margin:2px 6px;opacity:.6;font-size:.68rem}
+.typing-row{font-size:.72rem;color:var(--muted);padding:2px 8px;font-style:italic}
+.chat-input-row{display:flex;align-items:flex-end;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.chat-input-row textarea{flex:1;resize:none;max-height:100px}
+.reply-bar{display:flex;align-items:center;justify-content:space-between;background:var(--surface-2);border-radius:10px;padding:6px 10px;font-size:.78rem;margin-bottom:6px}
+
+/* ---- Games cards (fixes the missing-gap "MatchPlay now" bug: .tile/.ic never existed) ---- */
+.game-card{
+  display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+  padding:16px 14px;border-radius:var(--r-sm);border:1.5px solid var(--line);
+  cursor:pointer;transition:transform .15s ease;
+}
+.game-card:active{transform:scale(.97)}
+.game-card .game-ic{font-size:1.6rem;line-height:1;margin-bottom:4px}
+.game-card b{font-size:.92rem}
+.game-card .meta{font-size:.74rem;color:var(--muted);font-weight:600}
+
+/* ---- Growth: mood check-in + weekly habit heatmap ---- */
+.mood-btn{font-size:1.6rem;background:none;border:none;padding:4px;transition:transform .15s ease,opacity .15s ease}
+.mood-btn:active{transform:scale(.9)}
+.heatmap{border-collapse:collapse;width:100%}
+.heatmap th{font-size:.68rem;color:var(--muted);font-weight:600;padding:2px 6px;text-align:center}
+.heatmap-label{font-size:.78rem;text-align:left;padding:6px 10px 6px 0;white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.heatmap td{text-align:center;padding:4px}
+.heatmap-cell{display:inline-block;width:18px;height:18px;border-radius:5px;background:var(--surface-2)}
+.heatmap-cell.on{background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+
+/* ---- Small pill "chip" buttons (quick-add categories etc.) ---- */
+.chip{
+  padding:6px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface-2);
+  color:var(--muted);font-size:.78rem;font-weight:600;white-space:nowrap;
+}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);}
+
+/* ---- Collapsed music player bubble (replaces the always-visible full bar) ---- */
+.mini-player-bubble{
+  position:fixed;right:16px;bottom:calc(var(--navh,64px) + 14px);z-index:30;
+  width:46px;height:46px;border-radius:50%;border:none;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink);
+  font-size:1.2rem;display:grid;place-items:center;box-shadow:var(--shadow-2);
+}
+
+/* ---- Login/signup splash branding ---- */
+.brand-mark{
+  width:72px;height:72px;border-radius:22px;margin:0 auto 4px;
+  background:linear-gradient(135deg,var(--basil),var(--basil-deep));
+  display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-2);
+}
+.brand-m{font-family:var(--display);font-weight:700;font-size:2.1rem;color:var(--daffodil)}
+.brand-tag{text-align:center;margin-top:-10px}
+.auth-wrap h1{text-align:center}
+
+/* ---- Events month calendar ---- */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-dow{text-align:center;font-size:.68rem;color:var(--muted);font-weight:600;padding:2px 0}
+.cal-day{
+  position:relative;aspect-ratio:1;border:none;border-radius:10px;background:var(--surface-2);
+  color:var(--ink);font-size:.82rem;font-weight:600;cursor:pointer;
+}
+.cal-day-dim{opacity:.35}
+.cal-day-today{outline:2px solid var(--basil);outline-offset:-2px}
+.cal-day-sel{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink)}
+.cal-dot{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--basil)}
+.cal-day-sel .cal-dot{background:#fff}
+
+/* ---- Photo grid with captions, grouped by date ---- */
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;margin-top:8px}
+.photo-cell{display:flex;flex-direction:column}
+.photo-cell img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px}
+.photo-caption{
+  margin-top:6px;border:none;background:transparent;font-size:.74rem;color:var(--muted);
+  padding:2px 0;width:100%;
+}
+.photo-caption:focus{outline:none;color:var(--ink)}

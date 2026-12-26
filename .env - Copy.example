@@ -12,3 +12,13 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
 # Becoming a founder/admin does NOT use this key at all; that's a manual
 # step in the Supabase dashboard — see DEPLOY.md.
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+
+# Real background push notifications (new chat messages), even while the app
+# is closed — see PUSH_NOTIFICATIONS.md for the one-time setup steps.
+# NEXT_PUBLIC_VAPID_PUBLIC_KEY is safe to expose to the browser (that's what
+# "public" means here); VAPID_PRIVATE_KEY must stay server-only.
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=your-vapid-public-key
+VAPID_PRIVATE_KEY=your-vapid-private-key
+# A password you make up yourself, used only to confirm that a request to
+# /api/push/notify really came from your own Supabase project's webhook.
+PUSH_WEBHOOK_SECRET=make-up-a-long-random-password
