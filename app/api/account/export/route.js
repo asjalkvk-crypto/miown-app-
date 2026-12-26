@@ -21,7 +21,7 @@ export async function GET() {
 
   const own = ["notes", "events", "photos", "goals", "goal_ticks", "transactions", "day_checkins",
     "quick_replies", "budget_categories", "debts", "debt_payments", "library_notes",
-    "library_progress", "game_scores", "chat_members", "message_reads", "push_subscriptions"];
+    "library_progress", "game_scores", "chat_members", "message_reads", "push_subscriptions", "recurring_bills"];
   const out = { exported_at: new Date().toISOString(), user_email: user.email };
   try {
     out.profiles = (await all("profiles", q => q.eq("id", user.id))).map(({ lock_hash, ...p }) => p);

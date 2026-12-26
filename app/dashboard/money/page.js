@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { localDateStr } from "@/lib/local-date";
+import { SpendingChart, RecurringBills } from "./extras";
 
 const QUICK_CATEGORIES = ["Food", "Travel", "Bills", "Shopping", "Health", "Other"];
 
@@ -239,6 +240,9 @@ export default function MoneyPage() {
               </div>
             )}
           </div>
+
+          <SpendingChart txns={txns} />
+          <RecurringBills userId={userId} onPaid={loadAll} />
 
           <div className="panel" style={{ marginBottom: 16 }}>
             <h2>Paste a GPay or SMS alert</h2>
