@@ -17,7 +17,9 @@ export default function Page() {
         <h3>Who can see it</h3>
         <p>Other users cannot open your private data. What you send in chat is seen by the people you send it to. The people who run MIOWN manage accounts and the systems that hold the data.</p>
         <h3>Your choices</h3>
-        <p>You can export your data or delete your account from inside the app. You can turn notifications off.</p>
+        <p>You can download your records, including messages you sent, or delete your account from inside the app. The download does not contain photo or voice files. To ask about removing uploaded files, email us. You can turn notifications off.</p>
+        <h3>Contact</h3>
+        <p><a href="mailto:miownlive@gmail.com">miownlive@gmail.com</a></p>
         <Link href="/">Back to MIOWN</Link>
       </div>
     </div>

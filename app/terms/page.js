@@ -18,6 +18,8 @@ export default function Page() {
         <p>Money tracking is a personal record. It is not financial advice.</p>
         <h3>Service</h3>
         <p>MIOWN may change, pause or have errors. Keep your own copy of anything important. Accounts that break these terms may be suspended.</p>
+        <h3>Contact</h3>
+        <p><a href="mailto:miownlive@gmail.com">miownlive@gmail.com</a></p>
         <Link href="/">Back to MIOWN</Link>
       </div>
     </div>
